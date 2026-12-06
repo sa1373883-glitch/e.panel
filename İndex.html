@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYBER//PANEL</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #05000a; color: #ff2a4d; font-family: 'Share Tech Mono', monospace; min-height: 100vh; overflow-x: hidden; }
+  canvas#rain { position: fixed; inset: 0; z-index: 0; opacity: 0.35; }
+  body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0 1px, transparent 1px 3px); }
+  .screen { position: relative; z-index: 2; display: none; min-height: 100vh; padding: 24px; }
+  .screen.active { display: block; }
+  h1 { font-size: 2rem; letter-spacing: 6px; text-shadow: 0 0 10px #ff2a4d, 0 0 30px #ff2a4d; margin-bottom: 8px; }
+  .neon-cyan { color: #00f0ff; text-shadow: 0 0 8px #00f0ff; }
+  .neon-pink { color: #ff2bd6; text-shadow: 0 0 8px #ff2bd6; }
+  #welcome { display: flex; align-items: center; justify-content: center; }
+  #welcome.active { display: flex; }
+  .terminal { width: min(900px, 100%); border: 1px solid #ff2a4d; box-shadow: 0 0 25px rgba(255,42,77,0.5), inset 0 0 25px rgba(255,42,77,0.1);
+    background: rgba(10,0,5,0.85); padding: 20px; min-height: 340px; }
+  .terminal .line { white-space: pre-wrap; line-height: 1.6; font-size: 1.05rem; }
+  .cursor { display: inline-block; width: 10px; height: 1.1em; background: #ff2a4d; vertical-align: middle; animation: blink 0.8s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .btn { background: transparent; color: #00f0ff; border: 1px solid #00f0ff; padding: 12px 18px; margin: 6px 6px 6px 0;
+    font-family: inherit; font-size: 1rem; cursor: pointer; text-transform: uppercase; letter-spacing: 2px;
+    box-shadow: 0 0 10px rgba(0,240,255,0.4); transition: all 0.2s; }
+  .btn:hover { background: #00f0ff; color: #05000a; box-shadow: 0 0 25px #00f0ff; }
+  .btn.red { color: #ff2a4d; border-color: #ff2a4d; box-shadow: 0 0 10px rgba(255,42,77,0.4); }
+  .btn.red:hover { background: #ff2a4d; color: #05000a; box-shadow: 0 0 25px #ff2a4d; }
+  .menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 24px 0; }
+  .card { border: 1px solid #ff2bd6; padding: 18px; background: rgba(20,0,20,0.7); cursor: pointer; transition: 0.2s;
+    box-shadow: 0 0 12px rgba(255,43,214,0.35); }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 0 28px rgba(255,43,214,0.8); }
+  .card h3 { color: #ff2bd6; margin-bottom: 8px; }
+  .card p { color: #00f0ff; font-size: 0.85rem; }
+  .output { border: 1px solid #00f0ff; background: rgba(0,10,15,0.9); padding: 16px; min-height: 260px; margin-top: 16px;
+    box-shadow: 0 0 18px rgba(0,240,255,0.35); color: #00f0ff; white-space: pre-wrap; line-height: 1.55; max-height: 55vh; overflow-y: auto; }
+  .bar { height: 14px; border: 1px solid #ff2a4d; margin: 12px 0; }
+  .bar > div { height: 100%; width: 0%; background: #ff2a4d; box-shadow: 0 0 12px #ff2a4d; transition: width 0.2s; }
+  .door { display: inline-block; width: 150px; border: 1px solid #00f0ff; padding: 16px; margin: 8px 8px 8px 0; text-align: center; }
+  .door .state { font-size: 1.3rem; margin: 10px 0; }
+  .locked .state { color: #ff2a4d; text-shadow: 0 0 8px #ff2a4d; }
+  .unlocked .state { color: #39ff14; text-shadow: 0 0 8px #39ff14; }
+  .hint { color: #888; font-size: 0.8rem; margin-top: 18px; }
+  .glitch { animation: glitch 2.5s infinite; }
+  @keyframes glitch { 0%,92%,100% { transform: none; } 94% { transform: translate(-3px,1px); } 96% { transform: translate(3px,-1px); } }
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+
+<!-- HOŞ GELDİNİZ EKRANI -->
+<div class="screen active" id="welcome">
+  <div class="terminal">
+    <div id="welcomeText"></div><span class="cursor"></span>
+    <div id="enterWrap" style="display:none; margin-top:24px;">
+      <button class="btn red" onclick="show('menu')">[ SİSTEME GİR ]</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANA MENÜ -->
+<div class="screen" id="menu">
+  <h1 class="glitch">CYBER//PANEL <span class="neon-cyan">v2.077</span></h1>
+  <p class="neon-pink">Kullanıcı: ANONYMOUS · Durum: BAĞLI (SİMÜLASYON)</p>
+  <div class="menu">
+    <div class="card" onclick="show('wifi')"><h3>[A] WI-FI ERİŞİMİ</h3><p>Ağları tara, şifre kır</p></div>
+    <div class="card" onclick="show('doors')"><h3>[B] KAPI KONTROL</h3><p>Kapıları aç / kapat</p></div>
+    <div class="card" onclick="show('phone')"><h3>[C] TELEFON HACK</h3><p>Hedef cihaza sız</p></div>
+    <div class="card" onclick="show('files')"><h3>[D] DOSYA ERİŞİMİ</h3><p>Gizli dosyaları aç</p></div>
+  </div>
+  <p class="hint">Klavye kısayolu: A, B, C, D tuşlarına basabilirsin. Geri dönmek için ESC.</p>
+</div>
+
+<!-- WI-FI -->
+<div class="screen" id="wifi">
+  <h1>WI-FI ERİŞİMİ</h1>
+  <button class="btn" onclick="show('menu')">← GERİ</button>
+  <button class="btn red" onclick="runWifi()">TARAMAYI BAŞLAT</button>
+  <div class="bar"><div id="wifiBar"></div></div>
+  <div class="output" id="wifiOut">Hazır. Taramayı başlat...</div>
+</div>
+
+<!-- KAPILAR -->
+<div class="screen" id="doors">
+  <h1>KAPI KONTROL</h1>
+  <button class="btn" onclick="show('menu')">← GERİ</button>
+  <div id="doorList" style="margin-top:18px;"></div>
+  <div class="output" id="doorOut" style="min-height:120px;">Kapı sistemi hazır.</div>
+</div>
+
+<!-- TELEFON -->
+<div class="screen" id="phone">
+  <h1>TELEFON HACK</h1>
+  <button class="btn" onclick="show('menu')">← GERİ</button>
+  <button class="btn red" onclick="runPhone()">HEDEFE SIZ</button>
+  <div class="bar"><div id="phoneBar"></div></div>
+  <div class="output" id="phoneOut">Hedef: 0xA7F3-SAHTE-CİHAZ\nHazır.</div>
+</div>
+
+<!-- DOSYALAR -->
+<div class="screen" id="files">
+  <h1>DOSYA ERİŞİMİ</h1>
+  <button class="btn" onclick="show('menu')">← GERİ</button>
+  <button class="btn red" onclick="runFiles()">DOSYALARI AÇ</button>
+  <div class="bar"><div id="fileBar"></div></div>
+  <div class="output" id="fileOut">Dosya sistemi kilitli. Erişim bekleniyor...</div>
+</div>
+
+<script>
+/* ---------- Yardımcılar ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const hex = n => Array.from({length:n}, () => rnd(0,15).toString(16)).join('').toUpperCase();
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  current = id;
+}
+let current = 'welcome';
+
+async function typeInto(el, text, speed = 18) {
+  for (const ch of text) { el.textContent += ch; el.scrollTop = el.scrollHeight; await sleep(speed); }
+}
+async function bar(id, ms) {
+  const b = document.getElementById(id); b.style.width = '0%';
+  for (let i = 0; i <= 100; i += 2) { b.style.width = i + '%'; await sleep(ms / 50); }
+}
+
+/* ---------- Hoş geldiniz (kırmızı akan yazı) ---------- */
+(async function welcome() {
+  const el = document.getElementById('welcomeText');
+  const lines = [
+    '> MERHABA, HOŞ GELDİNİZ.\n',
+    '> CYBER//PANEL BAŞLATILIYOR...\n',
+    '> GÜVENLİK DUVARI ATLATILIYOR... [TAMAM]\n',
+    '> ŞİFRELEME ANAHTARI: ' + hex(32) + '\n',
+    '> TÜM SİSTEMLER ÇEVRİMİÇİ.\n\n',
+    '> SİSTEME GİRMEK İÇİN HAZIR MISIN?\n'
+  ];
+  for (const l of lines) await typeInto(el, l, 28);
+  document.getElementById('enterWrap').style.display = 'block';
+})();
+
+/* ---------- Wi-Fi (sahte ağlar, sahte şifreler) ---------- */
+async function runWifi() {
+  const out = document.getElementById('wifiOut'); out.textContent = '';
+  const nets = ['Siber_Ag_01', 'Evin_Wifi_X', 'Gizli_Nokta_5G', 'Komsu_Modem', 'Hacker_Cafe', 'Ucuk_Ag_42'];
+  const pass = () => Array.from({length:10}, () => 'abcdefghjkmnpqrstuvwxyz23456789!@#$'[rnd(0,34)]).join('');
+  await typeInto(out, '> Ağlar taranıyor...\n', 25);
+  bar('wifiBar', 3500);
+  await sleep(800);
+  for (const n of nets) await typeInto(out, `  [+] Bulundu: ${n}  sinyal: -${rnd(30,80)}dBm\n`, 15);
+  await sleep(500);
+  await typeInto(out, '\n> Hedef seçildi: ' + nets[rnd(0,nets.length-1)] + '\n> Şifre kırılıyor...\n', 25);
+  for (let i = 0; i < 14; i++) { await typeInto(out, `  deneme: ${pass()} ... başarısız\n`, 8); await sleep(120); }
+  const p = pass();
+  await typeInto(out, `\n> ŞİFRE BULUNDU: ${p}\n> ERİŞİM SAĞLANDI. (tamamen sahte)\n`, 30);
+}
+
+/* ---------- Kapılar ---------- */
+const doors = [
+  {name: 'ANA GİRİŞ', open: false},
+  {name: 'GARAJ', open: false},
+  {name: 'SERVER ODASI', open: false},
+  {name: 'ÇATI', open: false}
+];
+function drawDoors() {
+  const box = document.getElementById('doorList'); box.innerHTML = '';
+  doors.forEach((d, i) => {
+    const div = document.createElement('div');
+    div.className = 'door ' + (d.open ? 'unlocked' : 'locked');
+    div.innerHTML = `<div>${d.name}</div><div class="state">${d.open ? 'AÇIK' : 'KİLİTLİ'}</div>
+      <button class="btn ${d.open ? 'red' : ''}" onclick="toggleDoor(${i})">${d.open ? 'KAPAT' : 'AÇ'}</button>`;
+    box.appendChild(div);
+  });
+}
+async function toggleDoor(i) {
+  const d = doors[i], out = document.getElementById('doorOut');
+  out.textContent = '';
+  await typeInto(out, `> ${d.name} kontrol modülüne bağlanılıyor...\n> Sinyal gönderiliyor: ${hex(12)}\n`, 20);
+  d.open = !d.open; drawDoors();
+  await typeInto(out, `> ${d.name}: ${d.open ? 'AÇILDI' : 'KİLİTLENDİ'}\n`, 20);
+}
+drawDoors();
+
+/* ---------- Telefon ---------- */
+async function runPhone() {
+  const out = document.getElementById('phoneOut'); out.textContent = '';
+  const steps = [
+    '> Hedef cihaz aranıyor...', '> Cihaz bulundu: SAHTE-PHONE-X (IMEI: ' + rnd(100000,999999) + 'XXXXXX)',
+    '> Güvenlik açığı enjekte ediliyor...', '> payload.bin yükleniyor... ' + hex(24),
+    '> Kök erişim alınıyor...', '> Kamera: ERİŞİLDİ', '> Mikrofon: ERİŞİLDİ',
+    '> Rehber: 128 kişi bulundu', '> Mesajlar: indiriliyor...'
+  ];
+  bar('phoneBar', 5000);
+  for (const s of steps) { await typeInto(out, s + '\n', 20); await sleep(350); }
+  await typeInto(out, '\n> TELEFON ELE GEÇİRİLDİ. (şaka, hiçbir şey olmadı :)\n', 30);
+}
+
+/* ---------- Dosyalar ---------- */
+async function runFiles() {
+  const out = document.getElementById('fileOut'); out.textContent = '';
+  await typeInto(out, '> Dosya sistemi çözülüyor...\n', 25);
+  bar('fileBar', 3000);
+  await sleep(1200);
+  const files = ['gizli_plan.txt', 'sifreler.db', 'foto_arsiv.zip', 'proje_final.docx', 'ozel_notlar.md', 'matrix.exe'];
+  for (const f of files) await typeInto(out, `  [AÇILDI] /kasa/${f}   ${rnd(1,900)} KB\n`, 15);
+  await typeInto(out, '\n> const erisim = "VERİLDİ";\n> if (hacker === true) { dosyalariGoster(); }\n> TÜM DOSYALARA ERİŞİLDİ. (sahte)\n', 25);
+}
+
+/* ---------- Klavye kısayolları ---------- */
+document.addEventListener('keydown', e => {
+  if (current === 'welcome') return;
+  const k = e.key.toLowerCase();
+  if (e.key === 'Escape') show('menu');
+  if (current === 'menu') {
+    if (k === 'a') show('wifi');
+    if (k === 'b') show('doors');
+    if (k === 'c') show('phone');
+    if (k === 'd') show('files');
+  }
+});
+
+/* ---------- Arka plan: kırmızı/cyan yağmur ---------- */
+const cv = document.getElementById('rain'), cx = cv.getContext('2d');
+function resize() { cv.width = innerWidth; cv.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+const cols = () => Math.floor(cv.width / 16);
+let drops = Array(cols()).fill(0).map(() => rnd(0, 40));
+setInterval(() => {
+  cx.fillStyle = 'rgba(5,0,10,0.12)'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.font = '16px monospace';
+  if (drops.length !== cols()) drops = Array(cols()).fill(0);
+  drops.forEach((y, i) => {
+    cx.fillStyle = Math.random() > 0.85 ? '#00f0ff' : '#ff2a4d';
+    cx.fillText(String.fromCharCode(0x30A0 + rnd(0, 95)), i * 16, y * 16);
+    drops[i] = y * 16 > cv.height && Math.random() > 0.97 ? 0 : y + 1;
+  });
+}, 60);
+</script>
+</body>
+  </html>
